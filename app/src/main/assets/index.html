@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Timberline</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Touch-drag look layer (behind HUD buttons) -->
+  <div id="lookZone"></div>
+
+  <!-- Minimal center crosshair & brief hit feedback -->
+  <div id="crosshair" aria-hidden="true">
+    <span class="ch-dot"></span>
+    <span class="ch-hit" id="hitRing"></span>
+  </div>
+  <div id="hitToast" aria-hidden="true"></div>
+
+  <!-- Subtle top-left minimal stats & audio mute -->
+  <div id="topLeftHud">
+    <div class="glass-pill ammo-pill" id="ammoPill">
+      <span id="ammoCount">5</span>
+      <span class="ammo-sep">/</span>
+      <span class="ammo-inf">&infin;</span>
+    </div>
+    <button class="glass-pill icon-pill" id="muteBtn" type="button" aria-label="Toggle Sound" title="Mute (M)">
+      <svg id="muteIconOn" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+      <svg id="muteIconOff" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <line x1="23" y1="9" x2="17" y2="15"/>
+        <line x1="17" y1="9" x2="23" y2="15"/>
+      </svg>
+    </button>
+    <div class="glass-pill score-pill" id="scorePill" style="display:none">
+      <span class="score-dot"></span>
+      <span id="gongCount">0</span>
+    </div>
+  </div>
+
+  <!-- PILLAR 1: Sleek collapsible Sky/Time switcher pill (top-right) -->
+  <div id="skyWidget" class="collapsed">
+    <button id="skyToggleBtn" class="glass-pill sky-toggle" type="button" aria-label="Sky and Time Selector">
+      <span class="sky-swatch" id="skyActiveSwatch"></span>
+      <span id="skyActiveLabel">Golden</span>
+      <svg class="sky-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+    </button>
+
+    <div id="skyPanel" class="glass-panel">
+      <div class="sky-presets" id="skyPresets">
+        <button class="sky-chip" data-preset="0" type="button">
+          <span class="dot" style="background:#F4A7A3"></span>Dawn
+        </button>
+        <button class="sky-chip active" data-preset="1" type="button">
+          <span class="dot" style="background:#FF9F43"></span>Golden
+        </button>
+        <button class="sky-chip" data-preset="2" type="button">
+          <span class="dot" style="background:#4DA1E8"></span>Noon
+        </button>
+        <button class="sky-chip" data-preset="3" type="button">
+          <span class="dot" style="background:#C94A4A"></span>Dusk
+        </button>
+        <button class="sky-chip" data-preset="4" type="button">
+          <span class="dot" style="background:#2A4270"></span>Midnight
+        </button>
+      </div>
+
+      <div class="sky-row">
+        <label class="sky-label" for="tintHueSlider">Sky Tint</label>
+        <input id="tintHueSlider" class="hue-slider" type="range" min="0" max="100" value="9" />
+      </div>
+      <div class="sky-row">
+        <label class="sky-label" for="tintStrSlider">Blend</label>
+        <input id="tintStrSlider" class="str-slider" type="range" min="0" max="60" value="0" />
+      </div>
+      <div class="sky-row sky-row-toggle">
+        <span class="sky-label">Auto Cycle</span>
+        <button id="autoCycleBtn" class="cycle-toggle" type="button" aria-pressed="false">
+          <span class="cycle-knob"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Left Virtual Thumbstick -->
+  <div id="joystickZone" aria-label="Walk Controls">
+    <div id="joystickBase">
+      <div id="joystickKnob"></div>
+    </div>
+  </div>
+
+  <!-- Right Action Buttons -->
+  <div id="actionCluster">
+    <button id="inspectBtn" class="act-btn act-sm" type="button" aria-label="Inspect Weapon" title="Inspect (F)">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+    </button>
+
+    <button id="reloadBtn" class="act-btn act-md" type="button" aria-label="Reload Rifle" title="Reload (R)">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </svg>
+    </button>
+
+    <button id="adsBtn" class="act-btn act-md" type="button" aria-label="Aim Down Sights" title="Aim (Right Click)">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="7"/>
+        <line x1="12" y1="2" x2="12" y2="6"/>
+        <line x1="12" y1="18" x2="12" y2="22"/>
+        <line x1="2" y1="12" x2="6" y2="12"/>
+        <line x1="18" y1="12" x2="22" y2="12"/>
+      </svg>
+    </button>
+
+    <button id="fireBtn" class="act-btn act-lg" type="button" aria-label="Fire Rifle" title="Fire (Click)">
+      <span class="fire-core"></span>
+    </button>
+  </div>
+
+  <!-- Minimal entry overlay (unlocks Web Audio + invites straight into clearing!) -->
+  <div id="startOverlay">
+    <div class="start-card">
+      <div class="start-emblem">
+        <span class="emblem-sun"></span>
+        <span class="emblem-peak"></span>
+      </div>
+      <h1>TIMBERLINE</h1>
+      <p class="start-sub">Low-Poly Wilderness &bull; Bolt-Action Range</p>
+      <button id="enterBtn" type="button">Enter Clearing</button>
+      <div class="start-hint">Touch: Stick + Drag + Fire &nbsp;|&nbsp; PC: WASD &bull; Click &bull; R &bull; F &bull; 1&ndash;5</div>
+    </div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="audio.js"></script>
+  <script src="sky.js"></script>
+  <script src="world.js"></script>
+  <script src="rifle.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
